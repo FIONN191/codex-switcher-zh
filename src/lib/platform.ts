@@ -45,11 +45,12 @@ export async function openExternalUrl(url: string): Promise<void> {
 
 export async function pickAuthJsonFile(): Promise<FileSource | null> {
   if (isTauriRuntime()) {
+    const isZh = typeof window === "undefined" || window.localStorage.getItem("codex-switcher-language") !== "en";
     const { open } = await import("@tauri-apps/plugin-dialog");
     const selected = await open({
       multiple: false,
       filters: [{ name: "JSON", extensions: ["json"] }],
-      title: "Select auth.json file",
+      title: isZh ? "选择 auth.json 文件" : "Select auth.json file",
     });
 
     if (!selected || Array.isArray(selected)) return null;
@@ -61,11 +62,12 @@ export async function pickAuthJsonFile(): Promise<FileSource | null> {
 
 export async function exportFullBackupFile(): Promise<boolean> {
   if (isTauriRuntime()) {
+    const isZh = typeof window === "undefined" || window.localStorage.getItem("codex-switcher-language") !== "en";
     const { save } = await import("@tauri-apps/plugin-dialog");
     const selected = await save({
-      title: "Export Full Encrypted Account Config",
+      title: isZh ? "导出完整加密账号配置" : "Export Full Encrypted Account Config",
       defaultPath: "codex-switcher-full.cswf",
-      filters: [{ name: "Codex Switcher Full Backup", extensions: ["cswf"] }],
+      filters: [{ name: isZh ? "Codex Switcher 完整备份" : "Codex Switcher Full Backup", extensions: ["cswf"] }],
     });
 
     if (!selected) return false;
@@ -84,11 +86,12 @@ export async function exportFullBackupFile(): Promise<boolean> {
 
 export async function importFullBackupFile(): Promise<ImportAccountsSummary | null> {
   if (isTauriRuntime()) {
+    const isZh = typeof window === "undefined" || window.localStorage.getItem("codex-switcher-language") !== "en";
     const { open } = await import("@tauri-apps/plugin-dialog");
     const selected = await open({
       multiple: false,
-      title: "Import Full Encrypted Account Config",
-      filters: [{ name: "Codex Switcher Full Backup", extensions: ["cswf"] }],
+      title: isZh ? "导入完整加密账号配置" : "Import Full Encrypted Account Config",
+      filters: [{ name: isZh ? "Codex Switcher 完整备份" : "Codex Switcher Full Backup", extensions: ["cswf"] }],
     });
 
     if (!selected || Array.isArray(selected)) return null;
@@ -106,8 +109,8 @@ export async function importFullBackupFile(): Promise<ImportAccountsSummary | nu
   });
 }
 
-export function describeFileSource(source: FileSource | null): string {
-  if (!source) return "No file selected";
+export function describeFileSource(source: FileSource | null, isZh = false): string {
+  if (!source) return isZh ? "未选择文件" : "No file selected";
   return typeof source === "string" ? source : source.name;
 }
 

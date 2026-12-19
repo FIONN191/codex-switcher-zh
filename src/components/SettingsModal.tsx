@@ -4,6 +4,7 @@ import type { CodexClosePreference } from "../lib/codexClosePreference";
 import { CHECK_FOR_UPDATES_EVENT } from "./UpdateChecker";
 import { invokeBackend, isTauriRuntime } from "../lib/platform";
 import type { DockDisplayMode } from "../types";
+import { useLanguage, type AppLanguage } from "../lib/i18n";
 
 type TrayDisplayMode = "icon_and_session" | "active_usage_text" | "hidden";
 interface DisplaySettings {
@@ -30,6 +31,7 @@ export function SettingsModal({
   onAutoResumeSessionsChange,
   onClose,
 }: SettingsModalProps) {
+  const { language, setLanguage, tr } = useLanguage();
   const [displaySettings, setDisplaySettings] = useState<DisplaySettings | null>(null);
   const [saving, setSaving] = useState(false);
   const [appVersion, setAppVersion] = useState<string | null>(null);
@@ -109,14 +111,30 @@ export function SettingsModal({
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
       <div role="dialog" aria-modal="true" aria-labelledby="settings-title" className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl w-full max-w-md mx-4 shadow-xl">
         <div className="p-5 border-b border-gray-100 dark:border-gray-800">
-          <h2 id="settings-title" className="text-lg font-semibold text-gray-900 dark:text-gray-100">Settings</h2>
+          <h2 id="settings-title" className="text-lg font-semibold text-gray-900 dark:text-gray-100">{tr("设置", "Settings")}</h2>
         </div>
         <div className="p-5 space-y-3 max-h-[65vh] overflow-y-auto">
+          <label htmlFor="app-language" className="block text-sm font-medium text-gray-900 dark:text-gray-100">
+            {tr("界面语言", "Language")}
+          </label>
+          <select
+            id="app-language"
+            value={language}
+            onChange={(event) => setLanguage(event.target.value as AppLanguage)}
+            className={selectClassName}
+          >
+            <option value="zh-CN">简体中文</option>
+            <option value="en">English</option>
+          </select>
+          <p className="text-xs text-gray-500 dark:text-gray-400">
+            {tr("切换后主窗口和托盘弹窗会立即更新（原生菜单栏固定为简体中文）。", "Updates the main window and tray popup immediately (native menu bar stays in Simplified Chinese).")}
+          </p>
+          <div className="border-t border-gray-100 dark:border-gray-800" />
           {desktop && (
             <>
               {displaySettings ? (
                 <>
-                  <label htmlFor="tray-display-mode" className="block text-sm font-medium text-gray-900 dark:text-gray-100">Tray</label>
+                  <label htmlFor="tray-display-mode" className="block text-sm font-medium text-gray-900 dark:text-gray-100">{tr("菜单栏 / 托盘显示", "Tray")}</label>
                   <select
                     id="tray-display-mode"
                     value={displaySettings.tray_display_mode}
@@ -124,13 +142,13 @@ export function SettingsModal({
                     onChange={(event) => void changeDisplaySetting("set_tray_display_mode", event.target.value)}
                     className={selectClassName}
                   >
-                    <option value="icon_and_session">Icon + Session</option>
-                    <option value="active_usage_text">Hourly + Weekly</option>
-                    <option value="hidden">Hidden</option>
+                    <option value="icon_and_session">{tr("图标 + 会话额度", "Icon + Session")}</option>
+                    <option value="active_usage_text">{tr("小时 + 每周额度文字", "Hourly + Weekly")}</option>
+                    <option value="hidden">{tr("隐藏", "Hidden")}</option>
                   </select>
                   {displaySettings.dock_display_mode !== null && (
                     <>
-                      <label htmlFor="dock-display-mode" className="block text-sm font-medium text-gray-900 dark:text-gray-100">Dock Icon</label>
+                      <label htmlFor="dock-display-mode" className="block text-sm font-medium text-gray-900 dark:text-gray-100">{tr("程序坞（Dock）图标", "Dock Icon")}</label>
                       <select
                         id="dock-display-mode"
                         value={displaySettings.dock_display_mode}
@@ -138,15 +156,15 @@ export function SettingsModal({
                         onChange={(event) => void changeDisplaySetting("set_dock_display_mode", event.target.value)}
                         className={selectClassName}
                       >
-                        <option value="show_in_dock">Show in Dock</option>
-                        <option value="menu_bar_only">Menu Bar Only</option>
+                        <option value="show_in_dock">{tr("在 Dock 中显示", "Show in Dock")}</option>
+                        <option value="menu_bar_only">{tr("仅菜单栏", "Menu Bar Only")}</option>
                       </select>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">At least one of the Dock or tray icons stays visible so you can reopen Codex Switcher.</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">{tr("Dock 图标和菜单栏图标至少会保留一个，以便随时重新打开 Codex Switcher。", "At least one of the Dock or tray icons stays visible so you can reopen Codex Switcher.")}</p>
                     </>
                   )}
                 </>
-              ) : !error && <p className="text-sm text-gray-500 dark:text-gray-400">Loading display settings...</p>}
-              {error && <p role="alert" className="text-sm text-red-600 dark:text-red-300">Could not update display settings: {error}</p>}
+              ) : !error && <p className="text-sm text-gray-500 dark:text-gray-400">{tr("正在加载显示设置...", "Loading display settings...")}</p>}
+              {error && <p role="alert" className="text-sm text-red-600 dark:text-red-300">{tr("无法更新显示设置：", "Could not update display settings: ")}{error}</p>}
               <div className="border-t border-gray-100 dark:border-gray-800" />
             </>
           )}
@@ -154,40 +172,41 @@ export function SettingsModal({
             <>
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-gray-900 dark:text-gray-100">App updates</p>
+                  <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{tr("应用更新", "App updates")}</p>
                   <p className="text-xs text-gray-500 dark:text-gray-400">
-                    {appVersion ? `Version v${appVersion}. ` : ""}Checks automatically on launch and every 6 hours.
+                    {appVersion ? tr(`版本 v${appVersion}。`, `Version v${appVersion}. `) : ""}
+                    {tr("本地中文构建已关闭上游自动更新，以免覆盖汉化。", "Upstream auto-updates are disabled on this local Chinese build.")}
                   </p>
                 </div>
                 <button type="button" onClick={handleCheckForUpdates}
                   className="shrink-0 rounded-lg border border-gray-300 dark:border-gray-700 px-3 py-2 text-xs font-medium text-gray-900 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-800">
-                  Check for Updates
+                  {tr("检查更新", "Check for Updates")}
                 </button>
               </div>
               <div className="border-t border-gray-100 dark:border-gray-800" />
             </>
           )}
           <label htmlFor="codex-close-preference" className="block text-sm font-medium text-gray-900 dark:text-gray-100">
-            Codex close method
+            {tr("关闭 Codex 的方式", "Codex close method")}
           </label>
           <select id="codex-close-preference" value={closePreference} onChange={(event) => onClosePreferenceChange(event.target.value as CodexClosePreference)} className={selectClassName}>
-            <option value="ask">Ask every time</option>
-            <option value="graceful">Gracefully close</option>
-            <option value="force">Force close</option>
+            <option value="ask">{tr("每次询问", "Ask every time")}</option>
+            <option value="graceful">{tr("正常退出", "Gracefully close")}</option>
+            <option value="force">{tr("强制关闭", "Force close")}</option>
           </select>
           <p className="text-sm text-gray-500 dark:text-gray-400">
-            Graceful close lets Codex finish cleanup. Force close stops it immediately and may lose unsaved work.
+            {tr("正常退出会让 Codex 完成清理；强制关闭会立即终止进程，可能导致未保存内容丢失。", "Graceful close lets Codex finish cleanup. Force close stops it immediately and may lose unsaved work.")}
           </p>
           <label htmlFor="desktop-reopen-preference" className="block text-sm font-medium text-gray-900 dark:text-gray-100">
-            Reopen Codex after close
+            {tr("关闭后重新打开 Codex", "Reopen Codex after close")}
           </label>
           <select id="desktop-reopen-preference" value={reopenPreference} onChange={(event) => onReopenPreferenceChange(event.target.value as DesktopReopenPreference)} className={selectClassName}>
-            <option value="ask">Ask every time</option>
-            <option value="always">Reopen desktop app</option>
-            <option value="never">Keep closed</option>
+            <option value="ask">{tr("每次询问", "Ask every time")}</option>
+            <option value="always">{tr("重新打开桌面应用", "Reopen desktop app")}</option>
+            <option value="never">{tr("保持关闭", "Keep closed")}</option>
           </select>
           <p className="text-sm text-gray-500 dark:text-gray-400">
-            Applies to detected Codex desktop apps on macOS and Windows. When switching accounts, the app reopens after the switch succeeds.
+            {tr("适用于在 macOS 和 Windows 上检测到的 Codex 桌面客户端。切换账号成功后会自动重新打开。", "Applies to detected Codex desktop apps on macOS and Windows. When switching accounts, the app reopens after the switch succeeds.")}
           </p>
           <label className="flex items-center gap-2 text-sm font-medium text-gray-900 dark:text-gray-100">
             <input
@@ -196,14 +215,17 @@ export function SettingsModal({
               onChange={(event) => onAutoResumeSessionsChange(event.target.checked)}
               className="h-4 w-4 accent-orange-600"
             />
-            Auto-resume interrupted conversations after switching
+            {tr("切换后自动恢复中断的会话", "Auto-resume interrupted conversations after switching")}
           </label>
           <p className="text-sm text-gray-500 dark:text-gray-400">
-            With desktop reopening enabled, continue recent quota-stopped conversations after switching. On macOS, also continue running chats interrupted by the restart. Finished chats and chats waiting for input are left alone. Switcher checks that each continuation starts.
+            {tr(
+              "启用“重新打开桌面应用”后，切换账号会自动继续近期因额度耗尽而暂停的会话；在 macOS 上也会继续因重启而中断的运行中会话。已完成或正在等待输入的会话不会受到影响。",
+              "With desktop reopening enabled, continue recent quota-stopped conversations after switching. On macOS, also continue running chats interrupted by the restart. Finished chats and chats waiting for input are left alone. Switcher checks that each continuation starts."
+            )}
           </p>
         </div>
         <div className="flex justify-end p-5 border-t border-gray-100 dark:border-gray-800">
-          <button onClick={onClose} disabled={saving} className="px-4 py-2 text-sm font-medium rounded-lg bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 disabled:opacity-50">Done</button>
+          <button onClick={onClose} disabled={saving} className="px-4 py-2 text-sm font-medium rounded-lg bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 disabled:opacity-50">{tr("完成", "Done")}</button>
         </div>
       </div>
     </div>

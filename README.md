@@ -1,3 +1,5 @@
+> 简体中文版说明与下载请见 **[README.zh-CN.md](./README.zh-CN.md)**（基于 [Lampese/codex-switcher](https://github.com/Lampese/codex-switcher) `v0.2.25` 汉化，支持界面实时中英切换）。
+
 # Reminder: perhaps you no longer need this software
 
 <img width="1015" height="244" alt="image" src="https://github.com/user-attachments/assets/3770389e-b2db-4b68-af1e-7bf4a5ff5ced" />

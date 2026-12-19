@@ -2,8 +2,10 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import type { Update } from "@tauri-apps/plugin-updater";
 import { isTauriRuntime } from "../lib/platform";
 import { installUpdate, type UpdateInstallationStatus } from "../lib/updateInstallation";
+import { useLanguage } from "../lib/i18n";
 
 export const CHECK_FOR_UPDATES_EVENT = "codex-switcher:check-for-updates";
+const LOCAL_ZH_BUILD_UPDATER_DISABLED = true;
 const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
 type UpdateStatus =
@@ -12,9 +14,11 @@ type UpdateStatus =
   | { kind: "up-to-date" }
   | { kind: "available"; update: Update }
   | UpdateInstallationStatus
-  | { kind: "error"; message: string };
+  | { kind: "error"; message: string }
+  | { kind: "local-disabled" };
 
 export function UpdateChecker() {
+  const { tr } = useLanguage();
   const [status, setStatus] = useState<UpdateStatus>({ kind: "idle" });
   const [dismissed, setDismissed] = useState(false);
   const checkInFlightRef = useRef(false);
@@ -22,6 +26,14 @@ export function UpdateChecker() {
 
   const checkForUpdate = useCallback(async (manual = false) => {
     if (!isTauriRuntime()) return;
+
+    if (LOCAL_ZH_BUILD_UPDATER_DISABLED) {
+      if (manual) {
+        setDismissed(false);
+        setStatus({ kind: "local-disabled" });
+      }
+      return;
+    }
 
     if (manual) {
       // A user request joins an automatic check already in flight, if any.
@@ -82,7 +94,7 @@ export function UpdateChecker() {
   }, [checkForUpdate]);
 
   useEffect(() => {
-    if (status.kind !== "up-to-date" || dismissed) return;
+    if (status.kind !== "up-to-date" && status.kind !== "local-disabled" || dismissed) return;
     const timer = window.setTimeout(() => setDismissed(true), 6000);
     return () => window.clearTimeout(timer);
   }, [status.kind, dismissed]);
@@ -128,23 +140,33 @@ export function UpdateChecker() {
   return (
     <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 max-w-md w-full px-4">
       <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl p-4">
+        {status.kind === "local-disabled" && (
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm font-medium text-gray-900 dark:text-gray-100" role="status">
+              {tr("当前为本地中文构建（v0.2.25），已关闭上游自动更新以免覆盖汉化。", "Local Chinese build (v0.2.25). Upstream auto-updates are disabled.")}
+            </p>
+            <button onClick={() => setDismissed(true)} className="px-3 py-1.5 text-xs font-medium rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300 shrink-0">
+              {tr("关闭", "Dismiss")}
+            </button>
+          </div>
+        )}
         {status.kind === "checking" && (
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm font-medium text-gray-900 dark:text-gray-100" role="status">
-              Checking for updates...
+              {tr("正在检查更新...", "Checking for updates...")}
             </p>
             <button type="button" onClick={() => setDismissed(true)} className="px-3 py-1.5 text-xs font-medium rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300">
-              Dismiss
+              {tr("关闭", "Dismiss")}
             </button>
           </div>
         )}
         {status.kind === "up-to-date" && (
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm font-medium text-gray-900 dark:text-gray-100" role="status">
-              Codex Switcher is up to date.
+              {tr("Codex Switcher 已是最新版本。", "Codex Switcher is up to date.")}
             </p>
             <button onClick={() => setDismissed(true)} className="px-3 py-1.5 text-xs font-medium rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300">
-              Dismiss
+              {tr("关闭", "Dismiss")}
             </button>
           </div>
         )}
@@ -152,7 +174,7 @@ export function UpdateChecker() {
           <div className="flex items-start gap-3">
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                Update available: v{status.update.version}
+                {tr(`发现新版本：v${status.update.version}`, `Update available: v${status.update.version}`)}
               </p>
               {status.update.body && (
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate">
@@ -165,13 +187,13 @@ export function UpdateChecker() {
                 onClick={() => setDismissed(true)}
                 className="px-3 py-1.5 text-xs font-medium rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300 transition-colors"
               >
-                Later
+                {tr("稍后", "Later")}
               </button>
               <button
                 onClick={handleDownloadAndInstall}
                 className="px-3 py-1.5 text-xs font-medium rounded-lg bg-gray-900 hover:bg-gray-800 dark:bg-gray-100 dark:hover:bg-gray-200 text-white dark:text-gray-900 transition-colors"
               >
-                Update
+                {tr("更新", "Update")}
               </button>
             </div>
           </div>
@@ -180,7 +202,7 @@ export function UpdateChecker() {
         {status.kind === "downloading" && (
           <div>
             <div className="flex items-center justify-between mb-2">
-              <p className="text-sm font-medium text-gray-900 dark:text-gray-100">Downloading update...</p>
+              <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{tr("正在下载更新...", "Downloading update...")}</p>
               <p className="text-xs text-gray-500 dark:text-gray-400">
                 {formatBytes(status.downloaded)}
                 {status.total ? ` / ${formatBytes(status.total)}` : ""}
@@ -202,27 +224,27 @@ export function UpdateChecker() {
 
         {status.kind === "installing" && (
           <p className="text-sm font-medium text-gray-900 dark:text-gray-100" role="status">
-            Installing update. Complete any system authorization prompt...
+            {tr("正在安装更新，请在系统弹窗中完成授权...", "Installing update. Complete any system authorization prompt...")}
           </p>
         )}
 
         {status.kind === "ready" && (
           <div className="flex items-center justify-between">
             <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
-              Update ready. Restart to apply.
+              {tr("更新已就绪，重启后生效。", "Update ready. Restart to apply.")}
             </p>
             <div className="flex items-center gap-2 shrink-0">
               <button
                 onClick={() => setDismissed(true)}
                 className="px-3 py-1.5 text-xs font-medium rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300 transition-colors"
               >
-                Later
+                {tr("稍后", "Later")}
               </button>
               <button
                 onClick={handleRelaunch}
                 className="px-3 py-1.5 text-xs font-medium rounded-lg bg-gray-900 hover:bg-gray-800 dark:bg-gray-100 dark:hover:bg-gray-200 text-white dark:text-gray-900 transition-colors"
               >
-                Restart
+                {tr("立即重启", "Restart")}
               </button>
             </div>
           </div>
@@ -231,13 +253,14 @@ export function UpdateChecker() {
         {status.kind === "error" && (
           <div className="flex items-center justify-between">
             <p className="text-sm text-red-600 dark:text-red-300">
-              Update failed: {status.message}
+              {tr("更新失败：", "Update failed: ")}
+              {status.message}
             </p>
             <button
               onClick={() => setDismissed(true)}
               className="px-3 py-1.5 text-xs font-medium rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300 transition-colors shrink-0 ml-2"
             >
-              Dismiss
+              {tr("关闭", "Dismiss")}
             </button>
           </div>
         )}

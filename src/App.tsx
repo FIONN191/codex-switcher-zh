@@ -44,6 +44,7 @@ import {
 } from "./lib/autoWarmupPolicy";
 import { getTauriWindow } from "./lib/tauriWindow";
 import { readAutoResumeSessions, writeAutoResumeSessions, type RecoveryState, type RecoveryProgress, type RecoveryReport } from "./lib/sessionRecovery";
+import { useLanguage } from "./lib/i18n";
 import "./App.css";
 
 const AUTO_WARMUP_CHECK_INTERVAL_MS = 30 * 1000;
@@ -181,6 +182,7 @@ function matchesAccountSearch(
 }
 
 function App() {
+  const { isZh, tr } = useLanguage();
   const {
     accounts,
     loading,
@@ -588,7 +590,7 @@ function App() {
       setSwitchingId(accountId);
       const latestProcessInfo = await checkProcesses();
       if (!latestProcessInfo) {
-        showWarmupToast("Could not check running Codex processes. Try again.", true);
+        showWarmupToast(tr("无法检查运行中的 Codex 进程，请重试。", "Could not check running Codex processes. Try again."), true);
         return;
       }
       if (!latestProcessInfo.can_switch) {
@@ -605,7 +607,7 @@ function App() {
         setPendingSwitchAccountId(accountId);
         setForceCloseConfirmOpen(true);
       } else {
-        showWarmupToast(`Switch failed: ${formatWarmupError(err)}`, true);
+        showWarmupToast(tr(`切换失败：${formatWarmupError(err)}`, `Switch failed: ${formatWarmupError(err)}`), true);
       }
     } finally {
       setSwitchingId(null);
@@ -646,15 +648,15 @@ function App() {
   }, []);
 
   const formatWarmupError = useCallback((err: unknown) => {
-    if (!err) return "Unknown error";
+    if (!err) return tr("未知错误", "Unknown error");
     if (err instanceof Error && err.message) return err.message;
     if (typeof err === "string") return err;
     try {
       return JSON.stringify(err);
     } catch {
-      return "Unknown error";
+      return tr("未知错误", "Unknown error");
     }
-  }, []);
+  }, [tr]);
 
   const markSuccessfulWarmup = useCallback(
     (accountId: string, timestamp = Date.now(), window?: AutoWarmupWindow) => {
@@ -693,14 +695,14 @@ function App() {
     try {
       desktopReopen.savePreference(value);
     } catch (err) {
-      showWarmupToast(`Could not save preference: ${formatWarmupError(err)}`, true);
+      showWarmupToast(tr(`无法保存偏好设置：${formatWarmupError(err)}`, `Could not save preference: ${formatWarmupError(err)}`), true);
     }
   };
   const saveCodexClosePreference = (value: CodexClosePreference) => {
     try {
       codexClose.savePreference(value);
     } catch (err) {
-      showWarmupToast(`Could not save close preference: ${formatWarmupError(err)}`, true);
+      showWarmupToast(tr(`无法保存关闭方式设置：${formatWarmupError(err)}`, `Could not save close preference: ${formatWarmupError(err)}`), true);
     }
   };
 
@@ -731,10 +733,10 @@ function App() {
               setSwitchingId(accountId);
               await switchAccount(accountId);
               setPendingSwitchAccountId(null);
-              showWarmupToast("Switched account from tray.");
+              showWarmupToast(tr("已从托盘切换账号。", "Switched account from tray."));
             } catch (err) {
               console.error("Failed to retry tray account switch:", err);
-              showWarmupToast(`Switch failed: ${formatWarmupError(err)}`, true);
+              showWarmupToast(tr(`切换失败：${formatWarmupError(err)}`, `Switch failed: ${formatWarmupError(err)}`), true);
             } finally {
               setSwitchingId(null);
             }
@@ -742,7 +744,7 @@ function App() {
           }
 
           showWarmupToast(
-            event.payload?.error || "Account switch was blocked.",
+            event.payload?.error || tr("账号切换已被阻止。", "Account switch was blocked."),
             true
           );
         }
@@ -773,7 +775,7 @@ function App() {
       unlistenAutoWarmup?.();
       unlistenCloseBehavior?.();
     };
-  }, [checkProcesses, formatWarmupError, setForceCloseConfirmOpen, showWarmupToast, switchAccount]);
+  }, [checkProcesses, formatWarmupError, setForceCloseConfirmOpen, showWarmupToast, switchAccount, tr]);
 
   const handleCloseBehaviorChoice = useCallback(
     async (mode: DockDisplayMode) => {
@@ -786,12 +788,12 @@ function App() {
         setCloseBehaviorPromptOpen(false);
       } catch (err) {
         console.error("Failed to complete close behavior:", err);
-        showWarmupToast(`Close failed: ${formatWarmupError(err)}`, true);
+        showWarmupToast(tr(`关闭失败：${formatWarmupError(err)}`, `Close failed: ${formatWarmupError(err)}`), true);
       } finally {
         setIsCompletingCloseBehavior(false);
       }
     },
-    [closeBehaviorDontAskAgain, formatWarmupError, showWarmupToast]
+    [closeBehaviorDontAskAgain, formatWarmupError, showWarmupToast, tr]
   );
 
   const saveAutoResumeSessions = (enabled: boolean) => {
@@ -799,7 +801,7 @@ function App() {
       writeAutoResumeSessions(enabled);
       setAutoResumeSessions(enabled);
     } catch (err) {
-      showWarmupToast(`Could not save auto-resume preference: ${formatWarmupError(err)}`, true);
+      showWarmupToast(tr(`无法保存自动恢复偏好：${formatWarmupError(err)}`, `Could not save auto-resume preference: ${formatWarmupError(err)}`), true);
     }
   };
 
@@ -818,12 +820,12 @@ function App() {
       try {
         desktopReopen.rememberSelection();
       } catch (err) {
-        showWarmupToast(`Could not save preference: ${formatWarmupError(err)}`, true);
+        showWarmupToast(tr(`无法保存偏好设置：${formatWarmupError(err)}`, `Could not save preference: ${formatWarmupError(err)}`), true);
       }
       try {
         codexClose.rememberSelection();
       } catch (err) {
-        showWarmupToast(`Could not save close preference: ${formatWarmupError(err)}`, true);
+        showWarmupToast(tr(`无法保存关闭方式设置：${formatWarmupError(err)}`, `Could not save close preference: ${formatWarmupError(err)}`), true);
       }
       const result = await closeCodexProcesses(shouldReopen, codexClose.forceClose);
       if (!result?.processInfo?.can_switch) {
@@ -838,15 +840,30 @@ function App() {
         accountId ? async () => {
           setSwitchingId(accountId);
           await switchAccount(accountId);
-          showWarmupToast(`Switched account after ${codexClose.forceClose ? "force closing" : "closing"} Codex.`);
+          showWarmupToast(
+            tr(
+              `${codexClose.forceClose ? "已强制关闭" : "已关闭"} Codex 并切换账号。`,
+              `Switched account after ${codexClose.forceClose ? "force closing" : "closing"} Codex.`
+            )
+          );
         } : null,
         async (token) => {
           try {
             await invokeBackend("reopen_closed_codex_desktop", { token });
             reopened = true;
-            showWarmupToast(accountId ? "Account switched. Codex desktop reopened." : "Codex desktop reopened.");
+            showWarmupToast(
+              accountId
+                ? tr("账号已切换，已重新打开 Codex 桌面端。", "Account switched. Codex desktop reopened.")
+                : tr("已重新打开 Codex 桌面端。", "Codex desktop reopened.")
+            );
           } catch (err) {
-            showWarmupToast(`Codex closed${accountId ? " and account switched" : ""}, but reopening failed: ${formatWarmupError(err)}`, true);
+            showWarmupToast(
+              tr(
+                `Codex 已关闭${accountId ? "且账号已切换" : ""}，但重新打开失败：${formatWarmupError(err)}`,
+                `Codex closed${accountId ? " and account switched" : ""}, but reopening failed: ${formatWarmupError(err)}`
+              ),
+              true
+            );
           }
         },
       );
@@ -863,7 +880,10 @@ function App() {
           setRecoveryState({ status: "complete", report });
         } catch (err) {
           acceptingProgress = false;
-          setRecoveryState({ status: "error", message: `Account switched, but auto-resume failed: ${formatWarmupError(err)}` });
+          setRecoveryState({
+            status: "error",
+            message: tr(`账号已切换，但自动恢复失败：${formatWarmupError(err)}`, `Account switched, but auto-resume failed: ${formatWarmupError(err)}`),
+          });
         }
       } else if (preparedRecoveryCount > 0) {
         await invokeBackend("cancel_codex_session_recovery").catch(() => undefined);
@@ -871,14 +891,20 @@ function App() {
         setRecoveryState({ status: "complete", report: { resumed: [], skipped: [], failed: [], timed_out: false } });
       }
       if (shouldReopen && !result.reopenToken) {
-        showWarmupToast("No closed desktop app could be identified for reopening. Open Codex manually.", true);
+        showWarmupToast(
+          tr("未识别到可重新打开的桌面客户端，请手动打开 Codex。", "No closed desktop app could be identified for reopening. Open Codex manually."),
+          true
+        );
       }
     } catch (err) {
       if (preparedRecoveryCount > 0) {
         await invokeBackend("cancel_codex_session_recovery").catch(() => undefined);
       }
       console.error("Failed to switch account after closing Codex:", err);
-      showWarmupToast(`Switch failed after closing Codex: ${formatWarmupError(err)}`, true);
+      showWarmupToast(
+        tr(`关闭 Codex 后切换失败：${formatWarmupError(err)}`, `Switch failed after closing Codex: ${formatWarmupError(err)}`),
+        true
+      );
     } finally {
       setPendingSwitchAccountId(null);
       setSwitchingId(null);
@@ -893,11 +919,11 @@ function App() {
       setWarmingUpId(accountId);
       await warmupAccount(accountId);
       markSuccessfulWarmup(accountId);
-      showWarmupToast(`Warm-up sent for ${accountName}`);
+      showWarmupToast(tr(`已为 ${accountName} 发送预热请求`, `Warm-up sent for ${accountName}`));
     } catch (err) {
       console.error("Failed to warm up account:", err);
       showWarmupToast(
-        `Warm-up failed for ${accountName}: ${formatWarmupError(err)}`,
+        tr(`${accountName} 预热失败：${formatWarmupError(err)}`, `Warm-up failed for ${accountName}: ${formatWarmupError(err)}`),
         true
       );
     } finally {
@@ -910,7 +936,7 @@ function App() {
       setIsWarmingAll(true);
       const summary = await warmupAllAccounts();
       if (summary.total_accounts === 0) {
-        showWarmupToast("No accounts available for warm-up", true);
+        showWarmupToast(tr("没有可预热的账号", "No accounts available for warm-up"), true);
         return;
       }
 
@@ -924,19 +950,23 @@ function App() {
 
       if (summary.failed_account_ids.length === 0) {
         showWarmupToast(
-          `Warm-up sent for all ${summary.warmed_accounts} account${
-            summary.warmed_accounts === 1 ? "" : "s"
-          }`
+          tr(
+            `已为全部 ${summary.warmed_accounts} 个账号发送预热请求`,
+            `Warm-up sent for all ${summary.warmed_accounts} account${summary.warmed_accounts === 1 ? "" : "s"}`
+          )
         );
       } else {
         showWarmupToast(
-          `Warmed ${summary.warmed_accounts}/${summary.total_accounts}. Failed: ${summary.failed_account_ids.length}`,
+          tr(
+            `已预热 ${summary.warmed_accounts}/${summary.total_accounts} 个账号，失败 ${summary.failed_account_ids.length} 个`,
+            `Warmed ${summary.warmed_accounts}/${summary.total_accounts}. Failed: ${summary.failed_account_ids.length}`
+          ),
           true
         );
       }
     } catch (err) {
       console.error("Failed to warm up all accounts:", err);
-      showWarmupToast(`Warm-up all failed: ${formatWarmupError(err)}`, true);
+      showWarmupToast(tr(`全部预热失败：${formatWarmupError(err)}`, `Warm-up all failed: ${formatWarmupError(err)}`), true);
     } finally {
       setIsWarmingAll(false);
     }
@@ -975,14 +1005,16 @@ function App() {
       isEnabled: boolean,
       isRunning: boolean
     ) => {
-      if (isRunning) return "Warming...";
-      if (!isEnabled) return "off";
-      if (!usage || usage.error) return "on";
+      if (isRunning) return tr("预热中...", "Warming...");
+      if (!isEnabled) return tr("关", "off");
+      if (!usage || usage.error) return tr("开", "on");
 
       const windowKind = getAutoWarmupWindowKind(usage);
       if (windowKind === "session" && isLimitFull(usage.secondary_used_percent)) {
         const weeklyDuration = formatWindowDuration(usage.secondary_window_minutes);
-        return weeklyDuration ? `Waiting ${weeklyDuration}` : "Waiting reset";
+        return weeklyDuration
+          ? tr(`等待 ${weeklyDuration}`, `Waiting ${weeklyDuration}`)
+          : tr("等待重置", "Waiting reset");
       }
       if (windowKind === "session") {
         return formatWindowDuration(usage.primary_window_minutes) || "5h";
@@ -991,17 +1023,17 @@ function App() {
         return formatWindowDuration(usage.secondary_window_minutes) || "7d";
       }
 
-      return "on";
+      return tr("开", "on");
     },
-    []
+    [tr]
   );
 
   const headerAutoWarmupLabel = useMemo(() => {
-    if (autoWarmupRunningIds.size > 0) return "Auto warming...";
+    if (autoWarmupRunningIds.size > 0) return tr("自动预热中...", "Auto warming...");
     return autoWarmupAllEnabled || autoWarmupAccountIds.size > 0
-      ? "Auto: on"
-      : "Auto: off";
-  }, [autoWarmupAccountIds.size, autoWarmupAllEnabled, autoWarmupRunningIds]);
+      ? tr("开", "Auto: on")
+      : tr("关", "Auto: off");
+  }, [autoWarmupAccountIds.size, autoWarmupAllEnabled, autoWarmupRunningIds, tr]);
 
   const timedWarmupTargetsReady = useMemo(
     () =>
@@ -1039,13 +1071,13 @@ function App() {
 
         await warmupAccount(accountId);
         markSuccessfulWarmup(accountId, Date.now(), window);
-        const modeLabel = window.kind === "session" ? "5h" : "weekly";
-        showWarmupToast(`Auto ${modeLabel} warm-up sent for ${accountName}`);
+        const modeLabel = window.kind === "session" ? "5h" : tr("每周", "weekly");
+        showWarmupToast(tr(`已为 ${accountName} 自动发送 ${modeLabel} 预热`, `Auto ${modeLabel} warm-up sent for ${accountName}`));
       } catch (err) {
         console.error("Auto warm-up failed:", err);
         backOffAutoWarmupRetry(accountId);
         showWarmupToast(
-          `Auto warm-up failed for ${accountName}: ${formatWarmupError(err)}`,
+          tr(`${accountName} 自动预热失败：${formatWarmupError(err)}`, `Auto warm-up failed for ${accountName}: ${formatWarmupError(err)}`),
           true
         );
       } finally {
@@ -1063,6 +1095,7 @@ function App() {
       markSuccessfulWarmup,
       refreshSingleUsage,
       showWarmupToast,
+      tr,
       warmupAccount,
     ]
   );
@@ -1093,7 +1126,7 @@ function App() {
 
           if (payload.error) {
             showWarmupToast(
-              `Auto warm-up failed for ${payload.accountName}: ${payload.error}`,
+              tr(`${payload.accountName} 自动预热失败：${payload.error}`, `Auto warm-up failed for ${payload.accountName}: ${payload.error}`),
               true
             );
             return;
@@ -1103,8 +1136,8 @@ function App() {
           if (entry) {
             setAutoWarmupLedger((prev) => ({ ...prev, [payload.accountId]: entry }));
           }
-          const modeLabel = payload.kind === "session" ? "5h" : "weekly";
-          showWarmupToast(`Auto ${modeLabel} warm-up sent for ${payload.accountName}`);
+          const modeLabel = payload.kind === "session" ? "5h" : tr("每周", "weekly");
+          showWarmupToast(tr(`已为 ${payload.accountName} 自动发送 ${modeLabel} 预热`, `Auto ${modeLabel} warm-up sent for ${payload.accountName}`));
           void refreshSingleUsage(payload.accountId).catch(() => {});
         }
       );
@@ -1121,7 +1154,7 @@ function App() {
       disposed = true;
       unlisteners.forEach((unlisten) => unlisten());
     };
-  }, [refreshSingleUsage, showWarmupToast]);
+  }, [refreshSingleUsage, showWarmupToast, tr]);
 
   useEffect(() => {
     // The desktop app hands auto warm-up to the native scheduler.
@@ -1179,15 +1212,24 @@ function App() {
 
       if (failed === 0) {
         showWarmupToast(
-          `Timed warm-up sent for ${warmed} account${warmed === 1 ? "" : "s"}`
+          tr(
+            `已为 ${warmed} 个账号发送定时预热`,
+            `Timed warm-up sent for ${warmed} account${warmed === 1 ? "" : "s"}`
+          )
         );
       } else {
-        showWarmupToast(`Timed warm-up: ${warmed} ok, ${failed} failed`, true);
+        showWarmupToast(
+          tr(
+            `定时预热完成：成功 ${warmed}，失败 ${failed}`,
+            `Timed warm-up: ${warmed} ok, ${failed} failed`
+          ),
+          true
+        );
       }
     } finally {
       setTimedWarmupRunning(false);
     }
-  }, [markSuccessfulWarmup, showWarmupToast, warmupAccount]);
+  }, [markSuccessfulWarmup, showWarmupToast, tr, warmupAccount]);
 
   useEffect(() => {
     if (!timedWarmupEnabled || timedWarmupTimes.length === 0) return;
@@ -1249,8 +1291,8 @@ function App() {
   }, []);
 
   const timedWarmupLabel = useMemo(() => {
-    if (timedWarmupRunning) return "Timed warming...";
-    if (!timedWarmupEnabled || timedWarmupTimes.length === 0) return "Timed: off";
+    if (timedWarmupRunning) return tr("定时预热中...", "Timed warming...");
+    if (!timedWarmupEnabled || timedWarmupTimes.length === 0) return tr("关", "Timed: off");
 
     const now = new Date();
     const nowMinutes = now.getHours() * 60 + now.getMinutes();
@@ -1258,8 +1300,8 @@ function App() {
       const [hours, minutes] = time.split(":").map(Number);
       return hours * 60 + minutes > nowMinutes;
     });
-    return `Timed: ${upcoming ?? timedWarmupTimes[0]}`;
-  }, [timedWarmupEnabled, timedWarmupRunning, timedWarmupTimes]);
+    return tr(`${upcoming ?? timedWarmupTimes[0]}`, `Timed: ${upcoming ?? timedWarmupTimes[0]}`);
+  }, [timedWarmupEnabled, timedWarmupRunning, timedWarmupTimes, tr]);
 
   const handleExportSlimText = async () => {
     setConfigModalMode("slim_export");
@@ -1272,12 +1314,12 @@ function App() {
       setIsExportingSlim(true);
       const payload = await exportAccountsSlimText();
       setConfigPayload(payload);
-      showWarmupToast(`Slim text exported (${accounts.length} accounts).`);
+      showWarmupToast(tr(`已导出精简文本（共 ${accounts.length} 个账号）。`, `Slim text exported (${accounts.length} accounts).`));
     } catch (err) {
       console.error("Failed to export slim text:", err);
       const message = err instanceof Error ? err.message : String(err);
       setConfigModalError(message);
-      showWarmupToast("Slim export failed", true);
+      showWarmupToast(tr("精简文本导出失败", "Slim export failed"), true);
     } finally {
       setIsExportingSlim(false);
     }
@@ -1293,7 +1335,7 @@ function App() {
 
   const handleImportSlimText = async () => {
     if (!configPayload.trim()) {
-      setConfigModalError("Please paste the slim text string first.");
+      setConfigModalError(tr("请先粘贴精简配置文本。", "Please paste the slim text string first."));
       return;
     }
 
@@ -1304,13 +1346,16 @@ function App() {
       setMaskedAccounts(new Set());
       setIsConfigModalOpen(false);
       showWarmupToast(
-        `Imported ${summary.imported_count}, skipped ${summary.skipped_count} (total ${summary.total_in_payload})`
+        tr(
+          `已导入 ${summary.imported_count} 个，跳过 ${summary.skipped_count} 个（共 ${summary.total_in_payload} 个）`,
+          `Imported ${summary.imported_count}, skipped ${summary.skipped_count} (total ${summary.total_in_payload})`
+        )
       );
     } catch (err) {
       console.error("Failed to import slim text:", err);
       const message = err instanceof Error ? err.message : String(err);
       setConfigModalError(message);
-      showWarmupToast("Slim import failed", true);
+      showWarmupToast(tr("精简文本导入失败", "Slim import failed"), true);
     } finally {
       setIsImportingSlim(false);
     }
@@ -1321,10 +1366,10 @@ function App() {
       setIsExportingFull(true);
       const exported = await exportFullBackupFile();
       if (!exported) return;
-      showWarmupToast("Full encrypted file exported.");
+      showWarmupToast(tr("已导出完整加密备份文件。", "Full encrypted file exported."));
     } catch (err) {
       console.error("Failed to export full encrypted file:", err);
-      showWarmupToast("Full export failed", true);
+      showWarmupToast(tr("完整备份导出失败", "Full export failed"), true);
     } finally {
       setIsExportingFull(false);
     }
@@ -1340,11 +1385,14 @@ function App() {
       const maskedIds = await loadMaskedAccountIds();
       setMaskedAccounts(new Set(maskedIds));
       showWarmupToast(
-        `Imported ${summary.imported_count}, skipped ${summary.skipped_count} (total ${summary.total_in_payload})`
+        tr(
+          `已导入 ${summary.imported_count} 个，跳过 ${summary.skipped_count} 个（共 ${summary.total_in_payload} 个）`,
+          `Imported ${summary.imported_count}, skipped ${summary.skipped_count} (total ${summary.total_in_payload})`
+        )
       );
     } catch (err) {
       console.error("Failed to import full encrypted file:", err);
-      showWarmupToast("Full import failed", true);
+      showWarmupToast(tr("完整备份导入失败", "Full import failed"), true);
     } finally {
       setIsImportingFull(false);
     }
@@ -1354,13 +1402,13 @@ function App() {
     try {
       setIsOpeningCodex(true);
       await invokeBackend("open_codex_app");
-      showWarmupToast("Codex app opened.");
+      showWarmupToast(tr("已打开 Codex 应用。", "Codex app opened."));
       setTimeout(() => {
         void checkProcesses();
       }, 1500);
     } catch (err) {
       console.error("Failed to open Codex app:", err);
-      showWarmupToast(`Open Codex failed: ${formatWarmupError(err)}`, true);
+      showWarmupToast(tr(`打开 Codex 失败：${formatWarmupError(err)}`, `Open Codex failed: ${formatWarmupError(err)}`), true);
     } finally {
       setIsOpeningCodex(false);
     }
@@ -1374,8 +1422,8 @@ function App() {
     [accounts, pendingSwitchAccountId]
   );
   const closeConfirmLabel = pendingSwitchAccount
-    ? "Close and switch account"
-    : "Close Codex";
+    ? tr("关闭并切换账号", "Close and switch account")
+    : tr("关闭 Codex", "Close Codex");
 
   const sortedOtherAccounts = useMemo(() => {
     const getResetDeadline = (resetAt: number | null | undefined) =>
@@ -1496,7 +1544,7 @@ function App() {
                   void getTauriWindow()?.minimize();
                 }}
                 className="flex h-8 w-8 items-center justify-center rounded-md text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-100"
-                title="Minimize"
+                title={tr("最小化", "Minimize")}
               >
                 <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                   <path d="M5 12h14" strokeWidth="2" strokeLinecap="round" />
@@ -1507,7 +1555,7 @@ function App() {
                   void getTauriWindow()?.toggleMaximize();
                 }}
                 className="flex h-8 w-8 items-center justify-center rounded-md text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-100"
-                title={isWindowMaximized ? "Restore" : "Maximize"}
+                title={isWindowMaximized ? tr("还原", "Restore") : tr("最大化", "Maximize")}
               >
                 {isWindowMaximized ? (
                   <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
@@ -1525,7 +1573,7 @@ function App() {
                   void getTauriWindow()?.close();
                 }}
                 className="flex h-8 w-8 items-center justify-center rounded-md text-gray-500 transition-colors hover:bg-red-500 hover:text-white dark:text-gray-400 dark:hover:bg-red-500 dark:hover:text-white"
-                title="Close"
+                title={tr("关闭", "Close")}
               >
                 <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                   <path d="M6 6l12 12M18 6L6 18" strokeWidth="2" strokeLinecap="round" />
@@ -1557,8 +1605,8 @@ function App() {
                         ></span>
                         <span>
                           {hasRunningProcesses
-                            ? `${processInfo.count} Codex running`
-                            : "0 Codex running"}
+                            ? tr(`${processInfo.count} 个 Codex 运行中`, `${processInfo.count} Codex running`)
+                            : tr("0 个 Codex 运行中", "0 Codex running")}
                         </span>
                       </span>
                       {hasRunningProcesses && (
@@ -1569,9 +1617,9 @@ function App() {
                           }}
                           disabled={isForceClosingCodex}
                           className="inline-flex items-center rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700 transition-colors hover:bg-red-100 disabled:opacity-50 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300 dark:hover:bg-red-900/30"
-                          title="Close running Codex processes"
+                          title={tr("关闭运行中的 Codex 进程", "Close running Codex processes")}
                         >
-                          Close
+                          {tr("关闭", "Close")}
                         </button>
                       )}
                     </div>
@@ -1581,9 +1629,9 @@ function App() {
                       onClick={handleOpenCodexApp}
                       disabled={isOpeningCodex || isCompletingForceClose || switchingId !== null}
                       className="inline-flex items-center rounded-md border border-green-200 bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700 transition-colors hover:bg-green-100 disabled:opacity-50 dark:border-green-800 dark:bg-green-900/20 dark:text-green-300 dark:hover:bg-green-900/30"
-                      title="Open Codex app"
+                      title={tr("打开 Codex 应用", "Open Codex app")}
                     >
-                      {isOpeningCodex ? "Opening..." : "Open Codex"}
+                      {isOpeningCodex ? tr("正在打开...", "Opening...") : tr("打开 Codex", "Open Codex")}
                     </button>
                   )}
                 </div>
@@ -1594,7 +1642,7 @@ function App() {
               <button
                 onClick={toggleMaskAll}
                 className="flex h-10 w-10 items-center justify-center rounded-lg bg-gray-100 text-gray-700 transition-colors hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700 shrink-0"
-                title={allMasked ? "Show all account names and emails" : "Hide all account names and emails"}
+                title={allMasked ? tr("显示所有账号名称和邮箱", "Show all account names and emails") : tr("隐藏所有账号名称和邮箱", "Hide all account names and emails")}
               >
                 {allMasked ? (
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1616,7 +1664,7 @@ function App() {
                 onClick={handleRefresh}
                 disabled={isRefreshing}
                 className="flex h-10 w-10 items-center justify-center rounded-lg bg-gray-100 text-gray-700 transition-colors hover:bg-gray-200 disabled:opacity-50 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700 shrink-0"
-                title={isRefreshing ? "Refreshing all usage" : "Refresh all usage"}
+                title={isRefreshing ? tr("正在刷新全部用量", "Refreshing all usage") : tr("刷新全部用量", "Refresh all usage")}
               >
                 <span className={isRefreshing ? "animate-spin inline-block" : ""}>↻</span>
               </button>
@@ -1628,7 +1676,7 @@ function App() {
                     ? "bg-amber-100 text-amber-500 dark:bg-amber-900/30 dark:text-amber-300"
                     : "bg-amber-50 text-amber-700 hover:bg-amber-100 dark:bg-amber-900/20 dark:text-amber-300 dark:hover:bg-amber-900/40"
                 }`}
-                title={isWarmingAll ? "Warming up all accounts" : "Warm up all accounts"}
+                title={isWarmingAll ? tr("正在预热全部账号", "Warming up all accounts") : tr("预热全部账号", "Warm up all accounts")}
               >
                 <span className={isWarmingAll ? "animate-pulse" : ""}>⚡</span>
               </button>
@@ -1645,7 +1693,7 @@ function App() {
                       ? "bg-gray-900 text-white hover:bg-gray-800 dark:bg-black dark:text-white dark:hover:bg-neutral-900"
                       : "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
                   }`}
-                  title={isAccountSearchOpen ? "Hide account search" : "Search accounts"}
+                  title={isAccountSearchOpen ? tr("隐藏账号搜索", "Hide account search") : tr("搜索账号", "Search accounts")}
                 >
                   <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <circle cx="11" cy="11" r="7" />
@@ -1665,7 +1713,7 @@ function App() {
                       ? "bg-gray-900 text-white hover:bg-gray-800 dark:bg-black dark:text-white dark:hover:bg-neutral-900"
                       : "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
                   }`}
-                  title="Menu"
+                  title={tr("菜单", "Menu")}
                 >
                   <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
                     <circle cx="12" cy="5" r="1.6" />
@@ -1682,7 +1730,7 @@ function App() {
                       }}
                       className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-gray-100 dark:text-white dark:hover:bg-neutral-900"
                     >
-                      Settings
+                      {tr("设置", "Settings")}
                     </button>
                     <button
                       onClick={() => {
@@ -1692,7 +1740,7 @@ function App() {
                       disabled={accounts.length === 0}
                       className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-gray-100 disabled:opacity-50 dark:text-white dark:hover:bg-neutral-900"
                     >
-                      <span>Auto Warm Up</span>
+                      <span>{tr("自动预热", "Auto Warm Up")}</span>
                       <span
                         className={`rounded-md px-1.5 py-0.5 text-[11px] font-medium ${
                           autoWarmupAllEnabled
@@ -1710,7 +1758,7 @@ function App() {
                       }}
                       className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-gray-100 dark:text-white dark:hover:bg-neutral-900"
                     >
-                      <span>Timer</span>
+                      <span>{tr("定时预热", "Timer")}</span>
                       <span
                         className={`rounded-md px-1.5 py-0.5 text-[11px] font-medium ${
                           timedWarmupEnabled
@@ -1728,9 +1776,9 @@ function App() {
                       }}
                       className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-gray-100 dark:text-white dark:hover:bg-neutral-900"
                     >
-                      <span>Appearance</span>
+                      <span>{tr("外观主题", "Appearance")}</span>
                       <span className="text-[11px] text-gray-400 dark:text-gray-500">
-                        {themeMode === "dark" ? "☾ Dark" : "☀ Light"}
+                        {themeMode === "dark" ? tr("☾ 深色", "☾ Dark") : tr("☀ 浅色", "☀ Light")}
                       </span>
                     </button>
                   </div>
@@ -1738,7 +1786,7 @@ function App() {
                 {isTimedWarmupOpen && (
                   <div className="absolute right-0 z-20 mt-2 w-64 rounded-lg border border-gray-200 bg-white p-3 shadow-lg dark:border-gray-700 dark:bg-gray-900">
                     <label className="flex items-center justify-between text-sm font-medium text-gray-800 dark:text-gray-100">
-                      <span>Timed warm-up</span>
+                      <span>{tr("定时预热", "Timed warm-up")}</span>
                       <input
                         type="checkbox"
                         checked={timedWarmupEnabled}
@@ -1749,7 +1797,7 @@ function App() {
                     <div className="mt-3 space-y-1">
                       {timedWarmupTimes.length === 0 ? (
                         <p className="text-xs italic text-gray-400 dark:text-gray-500">
-                          No times added yet.
+                          {tr("暂未添加时间。", "No times added yet.")}
                         </p>
                       ) : (
                         timedWarmupTimes.map((time) => (
@@ -1763,7 +1811,7 @@ function App() {
                             <button
                               onClick={() => handleRemoveTimedWarmupTime(time)}
                               className="text-gray-400 transition-colors hover:text-red-500"
-                              title={`Remove ${time}`}
+                              title={tr(`移除 ${time}`, `Remove ${time}`)}
                             >
                               ✕
                             </button>
@@ -1787,7 +1835,7 @@ function App() {
                         disabled={!timedWarmupDraft}
                         className="h-8 rounded-md bg-gray-900 px-3 text-xs font-semibold text-white transition-colors hover:bg-gray-800 disabled:opacity-50 dark:bg-black dark:hover:bg-neutral-900"
                       >
-                        Add
+                        {tr("添加", "Add")}
                       </button>
                     </div>
                   </div>
@@ -1798,7 +1846,7 @@ function App() {
                   onClick={() => setIsActionsMenuOpen((prev) => !prev)}
                   className="h-10 px-4 py-2 text-sm font-medium rounded-lg bg-gray-900 text-white transition-colors hover:bg-gray-800 dark:bg-black dark:hover:bg-neutral-900 shrink-0 whitespace-nowrap"
                 >
-                  Account ▾
+                  {tr("账号 ▾", "Account ▾")}
                 </button>
                 {isActionsMenuOpen && (
                   <div className="absolute right-0 z-50 mt-2 w-56 rounded-xl border border-gray-200 bg-white p-2 text-gray-700 shadow-xl dark:border-neutral-800 dark:bg-black dark:text-white">
@@ -1809,7 +1857,7 @@ function App() {
                       }}
                       className="w-full rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-gray-100 dark:text-white dark:hover:bg-neutral-900"
                     >
-                      + Add Account
+                      {tr("+ 添加账号", "+ Add Account")}
                     </button>
                     <button
                       onClick={() => {
@@ -1819,7 +1867,7 @@ function App() {
                       disabled={isExportingSlim}
                       className="w-full rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-gray-100 disabled:opacity-50 dark:text-white dark:hover:bg-neutral-900"
                     >
-                      {isExportingSlim ? "Exporting..." : "Export Slim Text"}
+                      {isExportingSlim ? tr("导出中...", "Exporting...") : tr("导出精简文本", "Export Slim Text")}
                     </button>
                     <button
                       onClick={() => {
@@ -1829,7 +1877,7 @@ function App() {
                       disabled={isImportingSlim}
                       className="w-full rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-gray-100 disabled:opacity-50 dark:text-white dark:hover:bg-neutral-900"
                     >
-                      {isImportingSlim ? "Importing..." : "Import Slim Text"}
+                      {isImportingSlim ? tr("导入中...", "Importing...") : tr("导入精简文本", "Import Slim Text")}
                     </button>
                     <button
                       onClick={() => {
@@ -1839,7 +1887,7 @@ function App() {
                       disabled={isExportingFull}
                       className="w-full rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-gray-100 disabled:opacity-50 dark:text-white dark:hover:bg-neutral-900"
                     >
-                      {isExportingFull ? "Exporting..." : "Export Full Encrypted File"}
+                      {isExportingFull ? tr("导出中...", "Exporting...") : tr("导出完整加密备份", "Export Full Encrypted File")}
                     </button>
                     <button
                       onClick={() => {
@@ -1849,7 +1897,7 @@ function App() {
                       disabled={isImportingFull}
                       className="w-full rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-gray-100 disabled:opacity-50 dark:text-white dark:hover:bg-neutral-900"
                     >
-                      {isImportingFull ? "Importing..." : "Import Full Encrypted File"}
+                      {isImportingFull ? tr("导入中...", "Importing...") : tr("导入完整加密备份", "Import Full Encrypted File")}
                     </button>
                   </div>
                 )}
@@ -1867,11 +1915,11 @@ function App() {
         {loading && accounts.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20">
             <div className="animate-spin h-10 w-10 border-2 border-gray-900 dark:border-gray-100 border-t-transparent rounded-full mb-4"></div>
-            <p className="text-gray-500 dark:text-gray-400">Loading accounts...</p>
+            <p className="text-gray-500 dark:text-gray-400">{tr("正在加载账号...", "Loading accounts...")}</p>
           </div>
         ) : error ? (
           <div className="text-center py-20">
-            <div className="text-red-600 dark:text-red-300 mb-2">Failed to load accounts</div>
+            <div className="text-red-600 dark:text-red-300 mb-2">{tr("加载账号失败", "Failed to load accounts")}</div>
             <p className="text-sm text-gray-500 dark:text-gray-400">{error}</p>
           </div>
         ) : accounts.length === 0 ? (
@@ -1880,16 +1928,16 @@ function App() {
               <span className="text-3xl">👤</span>
             </div>
             <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">
-              No accounts yet
+              {tr("还没有账号", "No accounts yet")}
             </h2>
             <p className="text-gray-500 dark:text-gray-400 mb-6">
-              Add your first Codex account to get started
+              {tr("添加你的第一个 Codex 账号以开始使用", "Add your first Codex account to get started")}
             </p>
             <button
               onClick={() => setIsAddModalOpen(true)}
               className="px-6 py-3 text-sm font-medium rounded-lg bg-gray-900 hover:bg-gray-800 dark:bg-gray-100 dark:hover:bg-gray-200 text-white dark:text-gray-900 transition-colors"
             >
-              Add Account
+              {tr("添加账号", "Add Account")}
             </button>
           </div>
         ) : (
@@ -1897,10 +1945,10 @@ function App() {
             {hasNoMatchingAccounts && (
               <div className="rounded-2xl border border-dashed border-gray-300 px-6 py-12 text-center dark:border-gray-700">
                 <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">
-                  No matching accounts
+                  {tr("未找到匹配的账号", "No matching accounts")}
                 </h2>
                 <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                  Try a different account name or email address.
+                  {tr("请尝试其他账号名称或邮箱地址。", "Try a different account name or email address.")}
                 </p>
               </div>
             )}
@@ -1924,8 +1972,8 @@ function App() {
                   type="search"
                   value={accountSearchQuery}
                   onChange={(event) => setAccountSearchQuery(event.target.value)}
-                  placeholder="Search accounts by name or email"
-                  aria-label="Search accounts"
+                  placeholder={tr("按账号名称或邮箱搜索", "Search accounts by name or email")}
+                  aria-label={tr("搜索账号", "Search accounts")}
                   autoFocus
                   className="w-full rounded-xl border border-gray-300 bg-white py-2.5 pl-10 pr-10 text-sm text-gray-900 shadow-sm transition-colors placeholder:text-gray-400 focus:border-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-200 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-gray-600 dark:focus:ring-gray-800"
                 />
@@ -1933,7 +1981,7 @@ function App() {
                   <button
                     type="button"
                     onClick={() => setAccountSearchQuery("")}
-                    aria-label="Clear account search"
+                    aria-label={tr("清除搜索", "Clear account search")}
                     className="absolute inset-y-0 right-2 flex items-center px-2 text-gray-400 transition-colors hover:text-gray-700 dark:text-gray-500 dark:hover:text-gray-200"
                   >
                     <svg
@@ -1956,7 +2004,7 @@ function App() {
               matchesAccountSearch(activeAccount, normalizedAccountSearchQuery) && (
                 <section>
                   <h2 className="text-sm font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-4">
-                    Active Account
+                    {tr("当前账号", "Active Account")}
                   </h2>
                   <AccountCard
                     account={activeAccount}
@@ -1998,15 +2046,21 @@ function App() {
               <section>
                 <div className="flex items-center justify-between gap-3 mb-4">
                   <h2 className="text-sm font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Other Accounts ({
-                      normalizedAccountSearchQuery
-                        ? `${visibleOtherAccounts.length} of ${otherAccounts.length}`
-                        : otherAccounts.length
-                    })
+                    {isZh
+                      ? `其他账号（${
+                          normalizedAccountSearchQuery
+                            ? `${visibleOtherAccounts.length}/${otherAccounts.length}`
+                            : otherAccounts.length
+                        }）`
+                      : `Other Accounts (${
+                          normalizedAccountSearchQuery
+                            ? `${visibleOtherAccounts.length} of ${otherAccounts.length}`
+                            : otherAccounts.length
+                        })`}
                   </h2>
                   <div className="flex items-center gap-2">
                     <label htmlFor="other-accounts-sort" className="text-xs text-gray-500 dark:text-gray-400">
-                      Sort
+                      {tr("排序", "Sort")}
                     </label>
                     <div className="relative">
                       <select
@@ -2025,19 +2079,19 @@ function App() {
                         }
                         className="appearance-none font-sans text-xs sm:text-sm font-medium pl-3 pr-9 py-2 rounded-xl border border-gray-300 dark:border-gray-700 bg-gradient-to-b from-white to-gray-50 dark:from-gray-900 dark:to-gray-800 text-gray-700 dark:text-gray-200 shadow-sm hover:border-gray-400 dark:hover:border-gray-600 hover:shadow focus:outline-none focus:ring-2 focus:ring-gray-300 dark:focus:ring-gray-600 focus:border-gray-400 dark:focus:border-gray-600 transition-all"
                       >
-                        <option value="deadline_asc">Reset: earliest to latest</option>
-                        <option value="deadline_desc">Reset: latest to earliest</option>
+                        <option value="deadline_asc">{tr("重置时间：从早到晚", "Reset: earliest to latest")}</option>
+                        <option value="deadline_desc">{tr("重置时间：从晚到早", "Reset: latest to earliest")}</option>
                         <option value="remaining_desc">
-                          % remaining: highest to lowest
+                          {tr("剩余百分比：从高到低", "% remaining: highest to lowest")}
                         </option>
                         <option value="remaining_asc">
-                          % remaining: lowest to highest
+                          {tr("剩余百分比：从低到高", "% remaining: lowest to highest")}
                         </option>
                         <option value="subscription_asc">
-                          Expiry: earliest to latest
+                          {tr("到期时间：从早到晚", "Expiry: earliest to latest")}
                         </option>
                         <option value="subscription_desc">
-                          Expiry: latest to earliest
+                          {tr("到期时间：从晚到早", "Expiry: latest to earliest")}
                         </option>
                       </select>
                       <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500 dark:text-gray-400">
@@ -2098,7 +2152,7 @@ function App() {
       {/* Refresh Success Toast */}
       {refreshSuccess && (
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 px-4 py-3 bg-green-600 text-white rounded-lg shadow-lg text-sm flex items-center gap-2">
-          <span>✓</span> Usage refreshed successfully
+          <span>✓</span> {tr("用量已刷新", "Usage refreshed successfully")}
         </div>
       )}
 
@@ -2118,7 +2172,7 @@ function App() {
       {/* Delete Confirmation Toast */}
       {deleteConfirmId && (
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 px-4 py-3 bg-red-600 text-white rounded-lg shadow-lg text-sm">
-          Click delete again to confirm removal
+          {tr("再次点击删除按钮以确认移除", "Click delete again to confirm removal")}
         </div>
       )}
 
@@ -2139,71 +2193,86 @@ function App() {
           <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl w-full max-w-md max-h-[calc(100dvh-2rem)] flex flex-col mx-4 shadow-xl">
             <div className="p-5 border-b border-gray-100 dark:border-gray-800">
               <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-                Close running Codex processes?
+                {tr("关闭运行中的 Codex 进程？", "Close running Codex processes?")}
               </h2>
             </div>
             <div className="p-5 space-y-3 overflow-y-auto">
               <p className="text-sm text-gray-600 dark:text-gray-300">
-                This will {codexClose.forceClose ? "force close" : "gracefully close"} {processInfo?.count ?? 0} Codex process
-                {(processInfo?.count ?? 0) === 1 ? "" : "es"} that currently{" "}
-                {(processInfo?.count ?? 0) === 1 ? "blocks" : "block"} account switching.
+                {isZh
+                  ? `这将${codexClose.forceClose ? "强制关闭" : "正常关闭"}当前阻止切换账号的 ${processInfo?.count ?? 0} 个 Codex 进程。`
+                  : `This will ${codexClose.forceClose ? "force close" : "gracefully close"} ${processInfo?.count ?? 0} Codex process${(processInfo?.count ?? 0) === 1 ? "" : "es"} that currently ${(processInfo?.count ?? 0) === 1 ? "blocks" : "block"} account switching.`}
               </p>
               <div className="space-y-2 rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-800">
                 {codexClose.preference !== "ask" ? (
                   <p className="text-sm text-gray-500 dark:text-gray-400">
-                    Codex will {codexClose.forceClose ? "be force closed" : "close gracefully"}. You can change this in Settings.
+                    {tr(
+                      `Codex 将${codexClose.forceClose ? "被强制关闭" : "正常退出"}，可在“设置”中修改此偏好。`,
+                      `Codex will ${codexClose.forceClose ? "be force closed" : "close gracefully"}. You can change this in Settings.`
+                    )}
                   </p>
                 ) : (
                   <>
                     <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
                       <input type="checkbox" checked={codexClose.forceClose} onChange={(event) => codexClose.setForceClose(event.target.checked)} disabled={isForceClosingCodex} className="h-4 w-4 accent-red-600" />
-                      Force close Codex
+                      {tr("强制关闭 Codex", "Force close Codex")}
                     </label>
                     <label className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
                       <input type="checkbox" checked={codexClose.remember} onChange={(event) => codexClose.setRemember(event.target.checked)} disabled={isForceClosingCodex} className="h-4 w-4 accent-orange-600" />
-                      Remember this selection
+                      {tr("记住此选择", "Remember this selection")}
                     </label>
                     <p className="text-xs text-gray-500 dark:text-gray-400">
                       {codexClose.forceClose
-                        ? "Stops Codex immediately. Unsaved work may be lost."
-                        : "Asks Codex to quit normally so it can finish cleanup."}
+                        ? tr("立即终止 Codex，未保存的内容可能丢失。", "Stops Codex immediately. Unsaved work may be lost.")
+                        : tr("请求 Codex 正常退出以完成清理。", "Asks Codex to quit normally so it can finish cleanup.")}
                     </p>
                   </>
                 )}
               </div>
               {pendingSwitchAccount && (
                 <p className="text-sm text-gray-600 dark:text-gray-300">
-                  After closing Codex, Codex Switcher will switch to{" "}
-                  <span className="font-medium text-gray-900 dark:text-gray-100">
-                    {pendingSwitchAccount.name}
-                  </span>
-                  .
+                  {isZh ? (
+                    <>
+                      关闭 Codex 后，将切换到{" "}
+                      <span className="font-medium text-gray-900 dark:text-gray-100">
+                        {pendingSwitchAccount.name}
+                      </span>
+                      。
+                    </>
+                  ) : (
+                    <>
+                      After closing Codex, Codex Switcher will switch to{" "}
+                      <span className="font-medium text-gray-900 dark:text-gray-100">
+                        {pendingSwitchAccount.name}
+                      </span>
+                      .
+                    </>
+                  )}
                 </p>
               )}
               <div className="space-y-2 rounded-lg bg-gray-50 dark:bg-gray-800 p-3">
                 {desktopReopen.checking ? (
-                  <p className="text-sm text-gray-500 dark:text-gray-400">Checking for a desktop app to reopen...</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">{tr("正在检测可重新打开的桌面客户端...", "Checking for a desktop app to reopen...")}</p>
                 ) : desktopReopen.available && desktopReopen.preference !== "ask" ? (
                   <p className="text-sm text-gray-500 dark:text-gray-400">
                     {desktopReopen.preference === "always"
-                      ? "Codex desktop will reopen automatically."
-                      : "Codex desktop will stay closed."}{" "}
-                    You can change this in Settings.
+                      ? tr("Codex 桌面客户端将自动重新打开。", "Codex desktop will reopen automatically.")
+                      : tr("Codex 桌面客户端将保持关闭。", "Codex desktop will stay closed.")}{" "}
+                    {tr("可在“设置”中修改。", "You can change this in Settings.")}
                   </p>
                 ) : desktopReopen.available ? (
                   <>
                     <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
                       <input type="checkbox" checked={desktopReopen.reopen} onChange={(event) => desktopReopen.setReopen(event.target.checked)} disabled={isForceClosingCodex} className="h-4 w-4 accent-orange-600" />
-                      Reopen Codex desktop after close
+                      {tr("关闭后重新打开 Codex 桌面端", "Reopen Codex desktop after close")}
                     </label>
                     <label className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
                       <input type="checkbox" checked={desktopReopen.remember} onChange={(event) => desktopReopen.setRemember(event.target.checked)} disabled={isForceClosingCodex} className="h-4 w-4 accent-orange-600" />
-                      Remember this selection
+                      {tr("记住此选择", "Remember this selection")}
                     </label>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">You can change this later in Settings. Terminal and IDE sessions will not reopen.</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">{tr("之后可在“设置”中更改。终端和 IDE 会话不会自动重开。", "You can change this later in Settings. Terminal and IDE sessions will not reopen.")}</p>
                   </>
                 ) : (
-                  <p className="text-sm text-gray-500 dark:text-gray-400">No supported desktop app could be identified for reopening. Codex will only be closed.</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">{tr("未检测到受支持的桌面客户端，将仅关闭 Codex。", "No supported desktop app could be identified for reopening. Codex will only be closed.")}</p>
                 )}
               </div>
               {pendingSwitchAccount && (
@@ -2216,21 +2285,21 @@ function App() {
                       disabled={isCompletingForceClose || desktopReopen.checking || !desktopReopen.available || !desktopReopen.reopen}
                       className="mt-0.5 h-4 w-4 shrink-0 accent-orange-600 disabled:opacity-50"
                     />
-                    Auto-resume interrupted conversations after switching
+                    {tr("切换后自动恢复中断的会话", "Auto-resume interrupted conversations after switching")}
                   </label>
                   <p className="text-xs text-gray-500 dark:text-gray-400">
                     {desktopReopen.checking
-                      ? "Checking whether Codex desktop can reopen…"
+                      ? tr("正在检查是否可重新打开 Codex 桌面端…", "Checking whether Codex desktop can reopen…")
                       : !desktopReopen.available
-                        ? "Requires a supported Codex desktop app to reopen."
+                        ? tr("需要检测到受支持的 Codex 桌面客户端。", "Requires a supported Codex desktop app to reopen.")
                         : !desktopReopen.reopen
-                          ? "Enable desktop reopening to auto-resume conversations. You can change this in Settings."
-                          : "Continue quota-stopped chats and, on macOS, running chats interrupted by the restart. This preference is saved in Settings."}
+                          ? tr("请先启用“关闭后重新打开桌面端”，可在“设置”中修改。", "Enable desktop reopening to auto-resume conversations. You can change this in Settings.")
+                          : tr("继续因额度耗尽暂停的会话；在 macOS 上也会继续因重启中断的运行中会话。此偏好保存在“设置”中。", "Continue quota-stopped chats and, on macOS, running chats interrupted by the restart. This preference is saved in Settings.")}
                   </p>
                 </div>
               )}
               {codexClose.forceClose && (
-                <p className="text-sm text-red-600 dark:text-red-300">Unsaved Codex work may be lost.</p>
+                <p className="text-sm text-red-600 dark:text-red-300">{tr("未保存的 Codex 工作可能会丢失。", "Unsaved Codex work may be lost.")}</p>
               )}
             </div>
             <div className="flex shrink-0 justify-end gap-3 p-5 border-t border-gray-100 dark:border-gray-800">
@@ -2242,7 +2311,7 @@ function App() {
                 disabled={isForceClosingCodex}
                 className="px-4 py-2.5 text-sm font-medium rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 transition-colors disabled:opacity-50"
               >
-                Cancel
+                {tr("取消", "Cancel")}
               </button>
               <button
                 onClick={() => {
@@ -2252,7 +2321,7 @@ function App() {
                 className={`px-4 py-2.5 text-sm font-medium rounded-lg text-white transition-colors disabled:opacity-50 ${codexClose.forceClose ? "bg-red-600 hover:bg-red-700" : "bg-orange-600 hover:bg-orange-700"}`}
               >
                 {isForceClosingCodex
-                  ? (codexClose.forceClose ? "Force closing..." : "Closing...")
+                  ? (codexClose.forceClose ? tr("正在强制关闭...", "Force closing...") : tr("正在关闭...", "Closing..."))
                   : closeConfirmLabel}
               </button>
             </div>
@@ -2265,15 +2334,15 @@ function App() {
           <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl w-full max-w-md mx-4 shadow-xl">
             <div className="p-5 border-b border-gray-100 dark:border-gray-800">
               <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-                Keep Codex Switcher in the Dock?
+                {tr("关闭窗口后保留在 Dock 中？", "Keep Codex Switcher in the Dock?")}
               </h2>
             </div>
             <div className="p-5 space-y-4">
               <p className="text-sm text-gray-600 dark:text-gray-300">
-                When the window is closed, Codex Switcher can stay in the Dock or live only in the menu bar.
+                {tr("关闭窗口时，Codex Switcher 可以继续显示在 Dock 中，或仅驻留在顶部菜单栏。", "When the window is closed, Codex Switcher can stay in the Dock or live only in the menu bar.")}
               </p>
               <p className="text-sm text-gray-600 dark:text-gray-300">
-                You can always change this later from the tray popup.
+                {tr("你随时可以在菜单栏弹窗中修改此设置。", "You can always change this later from the tray popup.")}
               </p>
               <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
                 <input
@@ -2282,7 +2351,7 @@ function App() {
                   onChange={(event) => setCloseBehaviorDontAskAgain(event.target.checked)}
                   className="h-4 w-4 accent-gray-900 dark:accent-gray-100"
                 />
-                <span>Don't ask again</span>
+                <span>{tr("不再询问", "Don't ask again")}</span>
               </label>
             </div>
             <div className="flex flex-col gap-2 p-5 border-t border-gray-100 dark:border-gray-800 sm:flex-row sm:justify-end">
@@ -2291,21 +2360,21 @@ function App() {
                 disabled={isCompletingCloseBehavior}
                 className="px-4 py-2.5 text-sm font-medium rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 transition-colors disabled:opacity-50"
               >
-                Cancel
+                {tr("取消", "Cancel")}
               </button>
               <button
                 onClick={() => void handleCloseBehaviorChoice("show_in_dock")}
                 disabled={isCompletingCloseBehavior}
                 className="px-4 py-2.5 text-sm font-medium rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 transition-colors disabled:opacity-50"
               >
-                Keep in Dock
+                {tr("保留在 Dock", "Keep in Dock")}
               </button>
               <button
                 onClick={() => void handleCloseBehaviorChoice("menu_bar_only")}
                 disabled={isCompletingCloseBehavior}
                 className="px-4 py-2.5 text-sm font-medium rounded-lg bg-gray-900 hover:bg-gray-800 dark:bg-gray-100 dark:hover:bg-gray-200 text-white dark:text-gray-900 transition-colors disabled:opacity-50"
               >
-                Menu Bar Only
+                {tr("仅菜单栏", "Menu Bar Only")}
               </button>
             </div>
           </div>
@@ -2328,7 +2397,9 @@ function App() {
           <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl w-full max-w-2xl mx-4 shadow-xl">
             <div className="flex items-center justify-between p-5 border-b border-gray-100 dark:border-gray-800">
               <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-                {configModalMode === "slim_export" ? "Export Slim Text" : "Import Slim Text"}
+                {configModalMode === "slim_export"
+                  ? tr("导出精简文本", "Export Slim Text")
+                  : tr("导入精简文本", "Import Slim Text")}
               </h2>
               <button
                 onClick={() => setIsConfigModalOpen(false)}
@@ -2340,11 +2411,11 @@ function App() {
             <div className="p-5 space-y-4">
               {configModalMode === "slim_import" ? (
                 <p className="text-sm text-amber-700 dark:text-amber-200 bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-700 rounded-lg px-3 py-2">
-                  Existing accounts are kept. Only missing accounts are imported.
+                  {tr("已有账号会保留，仅导入缺失的账号。", "Existing accounts are kept. Only missing accounts are imported.")}
                 </p>
               ) : (
                 <p className="text-sm text-gray-500 dark:text-gray-400">
-                  This slim string contains account secrets. Keep it private.
+                  {tr("此精简字符串包含账号密钥信息，请妥善保管。", "This slim string contains account secrets. Keep it private.")}
                 </p>
               )}
               <textarea
@@ -2354,9 +2425,9 @@ function App() {
                 placeholder={
                   configModalMode === "slim_export"
                     ? isExportingSlim
-                      ? "Generating..."
-                      : "Export string will appear here"
-                    : "Paste config string here"
+                      ? tr("生成中...", "Generating...")
+                      : tr("导出的配置字符串将显示在这里", "Export string will appear here")
+                    : tr("请在此粘贴配置字符串", "Paste config string here")
                 }
                 className="w-full h-48 px-4 py-3 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-sm text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:border-gray-400 dark:focus:border-gray-500 focus:ring-1 focus:ring-gray-400 dark:focus:ring-gray-500 font-mono"
               />
@@ -2371,7 +2442,7 @@ function App() {
                 onClick={() => setIsConfigModalOpen(false)}
                 className="px-4 py-2.5 text-sm font-medium rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 transition-colors"
               >
-                Close
+                {tr("关闭", "Close")}
               </button>
               {configModalMode === "slim_export" ? (
                 <button
@@ -2382,13 +2453,13 @@ function App() {
                       setConfigCopied(true);
                       setTimeout(() => setConfigCopied(false), 1500);
                     } catch {
-                      setConfigModalError("Clipboard unavailable. Please copy manually.");
+                      setConfigModalError(tr("剪贴板不可用，请手动复制。", "Clipboard unavailable. Please copy manually."));
                     }
                   }}
                   disabled={!configPayload || isExportingSlim}
                   className="px-4 py-2.5 text-sm font-medium rounded-lg bg-gray-900 hover:bg-gray-800 dark:bg-gray-100 dark:hover:bg-gray-200 text-white dark:text-gray-900 transition-colors disabled:opacity-50"
                 >
-                  {configCopied ? "Copied" : "Copy String"}
+                  {configCopied ? tr("已复制", "Copied") : tr("复制字符串", "Copy String")}
                 </button>
               ) : (
                 <button
@@ -2396,7 +2467,7 @@ function App() {
                   disabled={isImportingSlim}
                   className="px-4 py-2.5 text-sm font-medium rounded-lg bg-gray-900 hover:bg-gray-800 dark:bg-gray-100 dark:hover:bg-gray-200 text-white dark:text-gray-900 transition-colors disabled:opacity-50"
                 >
-                  {isImportingSlim ? "Importing..." : "Import Missing Accounts"}
+                  {isImportingSlim ? tr("导入中...", "Importing...") : tr("导入缺失账号", "Import Missing Accounts")}
                 </button>
               )}
             </div>

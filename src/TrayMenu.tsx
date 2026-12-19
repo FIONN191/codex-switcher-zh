@@ -12,6 +12,7 @@ import {
   readAutoWarmupAllEnabled,
   writeAutoWarmupAllEnabled,
 } from "./lib/autoWarmup";
+import { syncLanguageFromStorage, useLanguage } from "./lib/i18n";
 
 const TRAY_REFRESH_EVENT = "tray-refresh";
 const ACCOUNTS_CHANGED_EVENT = "accounts-changed";
@@ -57,22 +58,28 @@ function remainingTone(remaining: number): { text: string; bar: string; dot: str
 }
 
 // "time until reset" label, e.g. "4h 55m" / "4d 18h" / "now".
-function formatResetAt(resetAt: number | null | undefined): string | null {
+function formatResetAt(resetAt: number | null | undefined, isZh: boolean): string | null {
   if (!resetAt) return null;
 
   const diff = resetAt - Math.floor(Date.now() / 1000);
   if (diff <= 0) return "now";
-  if (diff < 60) return `${diff}s`;
-  if (diff < 3600) return `${Math.floor(diff / 60)}m`;
+  if (diff < 60) return isZh ? `${diff}秒` : `${diff}s`;
+  if (diff < 3600) return isZh ? `${Math.floor(diff / 60)}分` : `${Math.floor(diff / 60)}m`;
   if (diff < 86_400) {
-    return `${Math.floor(diff / 3600)}h ${Math.floor((diff % 3600) / 60)}m`;
+    const h = Math.floor(diff / 3600);
+    const m = Math.floor((diff % 3600) / 60);
+    return isZh ? `${h}时${m}分` : `${h}h ${m}m`;
   }
-  return `${Math.floor(diff / 86_400)}d ${Math.floor((diff % 86_400) / 3600)}h`;
+  const d = Math.floor(diff / 86_400);
+  const h = Math.floor((diff % 86_400) / 3600);
+  return isZh ? `${d}天${h}时` : `${d}d ${h}h`;
 }
 
 function formatExactResetTime(
   resetAt: number | null | undefined,
   isWeekly: boolean,
+  isZh: boolean,
+  locale: string,
 ): string | null {
   if (!resetAt) return null;
 
@@ -80,7 +87,15 @@ function formatExactResetTime(
   const diff = resetAt - Math.floor(Date.now() / 1000);
 
   if (isWeekly && diff > 86_400) {
-    return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(date);
+    return new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" }).format(date);
+  }
+
+  if (isZh) {
+    return new Intl.DateTimeFormat(locale, {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).format(date);
   }
 
   const minutes = String(date.getMinutes()).padStart(2, "0");
@@ -125,6 +140,7 @@ function retainUsageForAccounts(
 }
 
 function TrayMenu() {
+  const { isZh, locale, tr } = useLanguage();
   const [accounts, setAccounts] = useState<AccountInfo[]>([]);
   const [loading, setLoading] = useState(true);
   const [switchingId, setSwitchingId] = useState<string | null>(null);
@@ -298,6 +314,7 @@ function TrayMenu() {
       const { listen } = await import("@tauri-apps/api/event");
       unlistenRefresh = await listen(TRAY_REFRESH_EVENT, () => {
         syncThemeFromStorage();
+        syncLanguageFromStorage();
         setAutoWarmupAllEnabled(readAutoWarmupAllEnabled());
         void load();
       });
@@ -369,8 +386,8 @@ function TrayMenu() {
           disabled={accounts.length === 0}
           title={
             autoWarmupAllEnabled
-              ? "Disable auto warm-up for all accounts"
-              : "Enable auto warm-up for all accounts"
+              ? tr("关闭全部账号自动预热", "Disable auto warm-up for all accounts")
+              : tr("开启全部账号自动预热", "Enable auto warm-up for all accounts")
           }
           className={`ml-auto rounded-md px-2 py-1 text-[11px] font-semibold transition-colors disabled:opacity-50 ${
             autoWarmupAllEnabled
@@ -378,12 +395,12 @@ function TrayMenu() {
               : "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
           }`}
         >
-          Auto: {autoWarmupAllEnabled ? "on" : "off"}
+          {tr(`自动预热：${autoWarmupAllEnabled ? "开" : "关"}`, `Auto: ${autoWarmupAllEnabled ? "on" : "off"}`)}
         </button>
         <button
           onClick={() => void handleRefresh()}
           disabled={refreshing}
-          title="Refresh usage"
+          title={tr("刷新用量", "Refresh usage")}
           className="flex h-6 w-6 items-center justify-center rounded-md text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 disabled:opacity-50 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-100"
         >
           <span className={`text-base leading-none ${refreshing ? "inline-block animate-spin" : ""}`}>
@@ -395,11 +412,11 @@ function TrayMenu() {
       <div className="flex-1 overflow-y-auto p-1.5">
         {loading ? (
           <div className="px-2 py-6 text-center text-xs text-gray-500 dark:text-gray-400">
-            Loading...
+            {tr("加载中...", "Loading...")}
           </div>
         ) : accounts.length === 0 ? (
           <div className="px-2 py-6 text-center text-xs text-gray-500 dark:text-gray-400">
-            No accounts configured
+            {tr("暂无已配置账号", "No accounts configured")}
           </div>
         ) : (
           accounts.map((account) => {
@@ -410,16 +427,19 @@ function TrayMenu() {
               usage && !usage.error
                 ? ([
                     {
-                      label: "Session",
+                      key: "Session",
+                      label: tr("会话", "Session"),
                       used: usage.primary_used_percent,
                       resetAt: usage.primary_resets_at,
                     },
                     {
-                      label: "Weekly",
+                      key: "Weekly",
+                      label: tr("每周", "Weekly"),
                       used: usage.secondary_used_percent,
                       resetAt: usage.secondary_resets_at,
                     },
                   ].filter((w) => w.used != null) as {
+                    key: string;
                     label: string;
                     used: number;
                     resetAt: number | null;
@@ -468,10 +488,10 @@ function TrayMenu() {
                       {windows.map((w) => {
                         const remaining = Math.max(0, 100 - w.used);
                         const tone = remainingTone(remaining);
-                        const reset = formatResetAt(w.resetAt);
-                        const exactReset = formatExactResetTime(w.resetAt, w.label === "Weekly");
+                        const reset = formatResetAt(w.resetAt, isZh);
+                        const exactReset = formatExactResetTime(w.resetAt, w.key === "Weekly", isZh, locale);
                         return (
-                          <span key={w.label} className="block">
+                          <span key={w.key} className="block">
                             <span className="flex items-center gap-1">
                               <span className="text-[11px] font-medium text-gray-700 dark:text-gray-200">
                                 {w.label}
@@ -488,11 +508,17 @@ function TrayMenu() {
                             </span>
                             <span className="mt-0.5 flex justify-between text-[11px] text-gray-500 dark:text-gray-400">
                               <span className={tone.text}>
-                                {remaining.toFixed(0)}% left
+                                {isZh ? `剩余 ${remaining.toFixed(0)}%` : `${remaining.toFixed(0)}% left`}
                               </span>
                               {reset && (
                                 <span className="shrink-0 whitespace-nowrap">
-                                  {reset === "now" ? "Resets now" : `Resets in ${reset}`}
+                                  {isZh
+                                    ? reset === "now"
+                                      ? "即将重置"
+                                      : `${reset}后重置`
+                                    : reset === "now"
+                                      ? "Resets now"
+                                      : `Resets in ${reset}`}
                                   {exactReset && ` • ${exactReset}`}
                                 </span>
                               )}
@@ -503,7 +529,7 @@ function TrayMenu() {
                     </span>
                   ) : usage?.error ? (
                     <span className="block truncate text-xs text-red-500 dark:text-red-400">
-                      Usage unavailable
+                      {tr("无法获取用量", "Usage unavailable")}
                     </span>
                   ) : account.email ? (
                     <span className="block truncate text-xs text-gray-500 dark:text-gray-400">
@@ -516,13 +542,13 @@ function TrayMenu() {
                         <span className="block font-medium text-gray-900 dark:text-gray-100">
                           {formatTokens(sumDailyTokens(stats, 1))}
                         </span>
-                        <span>today</span>
+                        <span>{tr("今日", "today")}</span>
                       </span>
                       <span className="rounded-md bg-white px-2 py-1 text-[11px] text-gray-600 shadow-sm dark:bg-gray-950 dark:text-gray-300">
                         <span className="block font-medium text-gray-900 dark:text-gray-100">
                           {formatTokens(sumDailyTokens(stats, 7))}
                         </span>
-                        <span>last 7 days</span>
+                        <span>{tr("近 7 天", "last 7 days")}</span>
                       </span>
                     </span>
                   )}
@@ -555,7 +581,7 @@ function TrayMenu() {
                 : "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
             }`}
           >
-            Show
+            {tr("显示", "Show")}
           </button>
           <button
             onClick={() => void handleDockDisplayMode("menu_bar_only")}
@@ -565,7 +591,7 @@ function TrayMenu() {
                 : "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
             }`}
           >
-            Menu Bar
+            {tr("仅菜单栏", "Menu Bar")}
           </button>
         </div>
       )}
@@ -575,13 +601,13 @@ function TrayMenu() {
           onClick={() => void invokeBackend("open_main_window")}
           className="flex-1 rounded-lg px-2 py-1.5 text-left text-sm transition-colors hover:bg-gray-100 dark:hover:bg-gray-800"
         >
-          Open Codex Switcher
+          {tr("打开 Codex Switcher", "Open Codex Switcher")}
         </button>
         <button
           onClick={() => void invokeBackend("quit_app")}
           className="rounded-lg px-2 py-1.5 text-sm text-gray-500 transition-colors hover:bg-gray-100 hover:text-red-600 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-red-400"
         >
-          Quit
+          {tr("退出", "Quit")}
         </button>
       </div>
     </div>
